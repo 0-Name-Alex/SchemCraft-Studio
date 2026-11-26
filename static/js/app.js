@@ -492,12 +492,41 @@
     b.addEventListener("click", () => setMode(b.dataset.mode));
   });
 
-  document.querySelectorAll("#canvas-tools .tool-btn").forEach((b) => {
+  document.querySelectorAll("#canvas-tools .tool-btn[data-tool]").forEach((b) => {
     b.addEventListener("click", () => {
-      document.querySelectorAll("#canvas-tools .tool-btn").forEach((x) => x.classList.remove("active"));
+      document.querySelectorAll("#canvas-tools .tool-btn[data-tool]").forEach((x) => x.classList.remove("active"));
       b.classList.add("active");
       canvasCtrl.setTool(b.dataset.tool);
     });
+  });
+
+  // Left sidebar collapse toggle
+  document.getElementById("btn-toggle-palette").addEventListener("click", () => {
+    document.getElementById("workspace").classList.toggle("palette-collapsed");
+  });
+
+  // File menu dropdown & upload trigger
+  const fileMenu = document.getElementById("file-menu");
+  document.getElementById("btn-file-menu").addEventListener("click", (e) => {
+    e.stopPropagation();
+    fileMenu.classList.toggle("open");
+    expMenu.classList.remove("open");
+  });
+  document.getElementById("menu-upload-trigger").addEventListener("click", () => {
+    fileMenu.classList.remove("open");
+    document.getElementById("file-upload").click();
+  });
+
+  // Keyboard shortcuts for fast workflow
+  window.addEventListener("keydown", (e) => {
+    const tag = (e.target && e.target.tagName) || "";
+    if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
+    const keyMap = { v: "select", w: "wire", m: "mark_point", b: "mark_box", l: "mark_lasso", h: "pan" };
+    const t = keyMap[e.key.toLowerCase()];
+    if (t) {
+      const btn = document.querySelector(`#canvas-tools .tool-btn[data-tool="${t}"]`);
+      if (btn) btn.click();
+    }
   });
 
   document.querySelectorAll(".tabs button").forEach((b) => {
@@ -525,7 +554,11 @@
   document.getElementById("btn-clear-markers").addEventListener("click", () => canvasCtrl.clearMarkers());
   document.getElementById("btn-clear-markers-2").addEventListener("click", () => canvasCtrl.clearMarkers());
   document.getElementById("btn-fit").addEventListener("click", () => canvasCtrl.fitView());
-  document.getElementById("btn-run-erc").addEventListener("click", refreshAnalysis);
+  document.getElementById("btn-run-erc").addEventListener("click", (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    refreshAnalysis();
+  });
 
   document.getElementById("btn-undo").addEventListener("click", () => {
     if (history.length > 1) {
@@ -571,8 +604,12 @@
   document.getElementById("btn-export-menu").addEventListener("click", (e) => {
     e.stopPropagation();
     expMenu.classList.toggle("open");
+    fileMenu.classList.remove("open");
   });
-  window.addEventListener("click", () => expMenu.classList.remove("open"));
+  window.addEventListener("click", () => {
+    expMenu.classList.remove("open");
+    fileMenu.classList.remove("open");
+  });
   expMenu.querySelectorAll("button").forEach((b) => {
     b.addEventListener("click", async () => {
       const fmt = b.dataset.export;
@@ -607,6 +644,7 @@
 
   // Save & Projects
   document.getElementById("btn-save-project").addEventListener("click", async () => {
+    fileMenu.classList.remove("open");
     const doc = canvasCtrl.getDocument();
     const name = prompt("Project name:", (doc && doc.title) || "My Diagram");
     if (!name) return;
@@ -628,6 +666,7 @@
 
   const projModal = document.getElementById("projects-modal");
   document.getElementById("btn-projects").addEventListener("click", async () => {
+    fileMenu.classList.remove("open");
     const res = await fetch("/api/projects");
     const list = await res.json();
     const wrap = document.getElementById("projects-list");

@@ -7,26 +7,19 @@
   <link rel="stylesheet" href="/static/css/studio.css" />
 </head>
 <body class="theme-blueprint">
+  <!-- CLEAN SINGLE-ROW TOPBAR -->
   <header class="topbar">
     <div class="toolbar-group">
+      <button class="action-btn icon-only" id="btn-toggle-palette" title="Toggle Symbols & Presets Sidebar">☰</button>
       <div class="brand">
         <div class="brand-badge">⚡</div>
-        <span>SchemCraft Studio</span>
+        <span>SchemCraft</span>
       </div>
       <div class="segmented" id="mode-switch">
         <button data-mode="circuit" class="active">Circuit</button>
-        <button data-mode="block">Block Diagram</button>
-        <button data-mode="image">Image Studio</button>
+        <button data-mode="block">Block</button>
+        <button data-mode="image">Image</button>
       </div>
-    </div>
-
-    <div class="toolbar-group" id="canvas-tools">
-      <button class="tool-btn active" data-tool="select" title="Select / Drag (V)">↖ Select</button>
-      <button class="tool-btn" data-tool="wire" title="Connect Pins (W)">〰 Wire</button>
-      <button class="tool-btn mark-tool" data-tool="mark_point" title="Mark a Point (M)">📍 Mark Point</button>
-      <button class="tool-btn mark-tool" data-tool="mark_box" title="Mark Area Box (B)">⬚ Mark Area</button>
-      <button class="tool-btn mark-tool" data-tool="mark_lasso" title="Freehand Mask / Lasso (L)">✏️ Lasso Mask</button>
-      <button class="tool-btn" data-tool="pan" title="Pan Canvas (H)">✋ Pan</button>
     </div>
 
     <div class="toolbar-group">
@@ -35,15 +28,19 @@
         <option value="light">Light Studio</option>
         <option value="ieee">IEEE Paper (B&W)</option>
       </select>
-      <button class="action-btn" id="btn-undo" title="Undo">↩</button>
-      <button class="action-btn" id="btn-fit" title="Fit / Reset Zoom">⛶ Fit</button>
-      <label class="action-btn" title="Upload an image or schematic photo to mark & edit">
-        📁 Upload
+
+      <div class="dropdown">
+        <button class="action-btn" id="btn-file-menu">📁 File ▾</button>
+        <div class="dropdown-menu" id="file-menu">
+          <button id="menu-upload-trigger">📤 Upload Image or JSON</button>
+          <button id="btn-save-project">💾 Save to Workspace</button>
+          <button id="btn-projects">📂 Open Saved Projects</button>
+        </div>
         <input type="file" id="file-upload" accept="image/*,.json" hidden />
-      </label>
-      <button class="action-btn" id="btn-save-project" title="Save to local workspace">💾 Save</button>
-      <button class="action-btn" id="btn-projects" title="Open saved projects">📂 Projects</button>
+      </div>
+
       <button class="action-btn" id="btn-settings" title="Configure Gemini, OpenAI, Ollama">⚙ AI Keys</button>
+
       <div class="dropdown">
         <button class="action-btn primary" id="btn-export-menu">⬇ Export ▾</button>
         <div class="dropdown-menu" id="export-menu">
@@ -59,19 +56,19 @@
     </div>
   </header>
 
-  <main class="workspace">
-    <!-- LEFT PALETTE -->
-    <aside class="sidebar-left">
+  <main class="workspace" id="workspace">
+    <!-- COLLAPSIBLE LEFT PALETTE -->
+    <aside class="sidebar-left" id="sidebar-left">
       <div class="panel-scroll">
-        <div class="section-title" id="palette-heading">Circuit Components</div>
-        <div class="palette-grid" id="stencil-palette"></div>
-
-        <div class="section-title">1-Click Engineering Presets</div>
+        <div class="section-title">1-Click Templates</div>
         <div id="preset-list"></div>
+
+        <div class="section-title" id="palette-heading" style="margin-top:14px;">Add Symbols</div>
+        <div class="palette-grid" id="stencil-palette"></div>
       </div>
     </aside>
 
-    <!-- CENTER CANVAS -->
+    <!-- CENTER INTERACTIVE CANVAS -->
     <section class="canvas-stage" id="canvas-stage">
       <div class="canvas-hud">
         <div class="hud-pill" id="diagram-title-pill">
@@ -108,19 +105,32 @@
           <canvas id="raster-overlay"></canvas>
         </div>
       </div>
+
+      <!-- FLOATING CANVAS TOOL DOCK -->
+      <div class="floating-dock" id="canvas-tools">
+        <button class="tool-btn active" data-tool="select" title="Select / Drag (V)">↖ Move</button>
+        <button class="tool-btn" data-tool="wire" title="Wire Pins (W)">〰 Wire</button>
+        <div class="dock-sep"></div>
+        <button class="tool-btn mark-tool" data-tool="mark_point" title="Mark a Point (M)">📍 Point</button>
+        <button class="tool-btn mark-tool" data-tool="mark_box" title="Mark Area Box (B)">⬚ Area</button>
+        <button class="tool-btn mark-tool" data-tool="mark_lasso" title="Lasso Mask (L)">✏️ Mask</button>
+        <div class="dock-sep"></div>
+        <button class="tool-btn" data-tool="pan" title="Pan Canvas (H)">✋ Pan</button>
+        <button class="tool-btn" id="btn-undo" title="Undo (Ctrl+Z)">↩ Undo</button>
+        <button class="tool-btn" id="btn-fit" title="Reset View">⛶ Fit</button>
+      </div>
     </section>
 
-    <!-- RIGHT AI & INSPECTOR DOCK -->
+    <!-- SIMPLIFIED 2-TAB RIGHT DOCK -->
     <aside class="sidebar-right">
       <div class="tabs">
-        <button class="active" data-tab="ai">✨ AI Studio</button>
-        <button data-tab="inspect">🔧 Props & BOM</button>
-        <button data-tab="erc">🛡 ERC & History</button>
+        <button class="active" data-tab="ai">✨ Create & Edit</button>
+        <button data-tab="inspect">🛠 Inspect & Check</button>
       </div>
 
-      <!-- TAB 1: AI STUDIO -->
+      <!-- TAB 1: AI ASSISTANT -->
       <div class="tab-pane active" id="tab-ai">
-        <div style="padding: 8px 10px; border-bottom: 1px solid var(--border); display:flex; gap:6px; align-items:center; justify-content:space-between;">
+        <div class="ai-bar">
           <select id="provider-select" class="compact" style="flex:1">
             <option value="auto">AI: Auto (Key → Ollama → Offline)</option>
             <option value="offline">Offline EEE Engine (Instant)</option>
@@ -128,17 +138,17 @@
             <option value="openai">OpenAI / Compatible</option>
             <option value="ollama">Local Ollama</option>
           </select>
-          <label style="display:flex; align-items:center; gap:4px; font-size:11.5px; color:var(--text-muted); cursor:pointer;">
-            <input type="checkbox" id="chk-clarify" checked /> Ask Qs first
+          <label class="clarify-toggle" title="Ask clarifying engineering questions before generating">
+            <input type="checkbox" id="chk-clarify" checked /> Ask Qs
           </label>
         </div>
 
         <div class="chat-feed" id="chat-feed">
           <div class="msg assistant">
-            <strong>Welcome to SchemCraft Studio!</strong><br />
-            Describe any <b>circuit diagram</b>, <b>control/system block diagram</b>, or <b>technical image</b>.<br />
-            • I'll ask quick clarifying questions if specs are missing.<br />
-            • Use <b>📍 Mark Point</b>, <b>⬚ Mark Area</b>, or <b>✏️ Lasso Mask</b> on the canvas to target a specific component or region and tell me what to change!
+            <strong>3 Easy Steps:</strong><br />
+            1. <b>Describe</b> a circuit, block diagram, or image below.<br />
+            2. <b>Answer</b> quick clarifying options (or skip).<br />
+            3. Use <b>📍 Point / ⬚ Area / ✏️ Mask</b> on the canvas to mark any spot and tell me what to change!
           </div>
         </div>
 
@@ -147,44 +157,43 @@
             <span id="marker-context-label">Marked area ready</span>
             <button class="chip" id="btn-clear-markers-2">✕</button>
           </div>
-          <textarea id="prompt-input" placeholder="e.g., Design a synchronous buck converter 24V to 5V 3A with PWM driver... (or mark an area & say: 'Change Q1 to SiC MOSFET and add 10Ω gate resistor')"></textarea>
+          <textarea id="prompt-input" placeholder="Describe what to build — or mark a spot and say what to change..."></textarea>
           <div class="composer-footer">
-            <span style="font-size:11px; color:var(--text-muted)" id="mode-hint">Mode: Circuit Schematic</span>
+            <span style="font-size:11px; color:var(--text-muted)" id="mode-hint">Mode: Circuit</span>
             <div style="display:flex; gap:5px;">
               <button class="action-btn" id="btn-edit-marked" style="display:none; border-color: var(--amber); color:#fde68a;">🎯 Edit Marked</button>
-              <button class="action-btn primary" id="btn-send-prompt">Generate ↵</button>
+              <button class="action-btn primary" id="btn-send-prompt">Send ↵</button>
             </div>
           </div>
         </div>
       </div>
 
-      <!-- TAB 2: INSPECTOR & BOM -->
+      <!-- TAB 2: ALL ENGINEERING TOOLS IN CLEAN COLLAPSIBLE SECTIONS -->
       <div class="tab-pane" id="tab-inspect">
         <div class="panel-scroll">
-          <div class="section-title">Selected Component / Block</div>
-          <div id="node-inspector" class="inspector-form">
-            <div style="color:var(--text-muted); font-size:12px;">Click any node or wire on the canvas to inspect or edit it. Double-click a node for quick rename.</div>
-          </div>
+          <details open class="inspector-section">
+            <summary>Selected Node</summary>
+            <div id="node-inspector" class="inspector-form">
+              <div style="color:var(--text-muted); font-size:12px;">Click any component or block on the canvas to edit label, value, or rotation (press <b>R</b> to rotate, <b>Del</b> to remove).</div>
+            </div>
+          </details>
 
-          <div class="section-title" style="margin-top:16px;">Bill of Materials (BOM)</div>
-          <div id="bom-container"></div>
+          <details open class="inspector-section">
+            <summary>ERC & Connectivity Check <button class="chip" id="btn-run-erc" style="margin-left:auto">▶ Run</button></summary>
+            <div id="erc-results" style="margin-top:6px;"></div>
+          </details>
 
-          <div class="section-title" style="margin-top:16px;">Connected Nets</div>
-          <div id="nets-container"></div>
-        </div>
-      </div>
+          <details class="inspector-section">
+            <summary>Bill of Materials (BOM) & Nets</summary>
+            <div id="bom-container" style="margin-top:6px;"></div>
+            <div class="section-title" style="margin-top:10px;">Connected Nets</div>
+            <div id="nets-container"></div>
+          </details>
 
-      <!-- TAB 3: ERC & HISTORY -->
-      <div class="tab-pane" id="tab-erc">
-        <div class="panel-scroll">
-          <div style="display:flex; justify-content:space-between; align-items:center;">
-            <div class="section-title" style="margin:0;">Electrical Rules & Sanity Check</div>
-            <button class="action-btn" id="btn-run-erc">▶ Run Check</button>
-          </div>
-          <div id="erc-results" style="margin-top:8px;"></div>
-
-          <div class="section-title" style="margin-top:16px;">Version History Snapshots</div>
-          <div id="history-list"></div>
+          <details class="inspector-section">
+            <summary>Version History</summary>
+            <div id="history-list" style="margin-top:6px;"></div>
+          </details>
         </div>
       </div>
     </aside>
@@ -194,7 +203,7 @@
   <div class="modal-backdrop" id="settings-modal">
     <div class="modal">
       <div class="modal-header">
-        <span>⚙ AI Providers & Local Ollama Settings</span>
+        <span>⚙ AI Providers & Local Ollama</span>
         <button class="action-btn" id="btn-close-settings">✕</button>
       </div>
       <div class="field-row">
