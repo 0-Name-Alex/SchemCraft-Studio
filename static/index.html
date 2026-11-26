@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SchemCraft Studio — AI Circuit, Block Diagram & Image Studio</title>
+  <link rel="stylesheet" href="/static/css/studio.css" />
+</head>
+<body class="theme-blueprint">
+  <header class="topbar">
+    <div class="toolbar-group">
+      <div class="brand">
+        <div class="brand-badge">⚡</div>
+        <span>SchemCraft Studio</span>
+      </div>
+      <div class="segmented" id="mode-switch">
+        <button data-mode="circuit" class="active">Circuit</button>
+        <button data-mode="block">Block Diagram</button>
+        <button data-mode="image">Image Studio</button>
+      </div>
+    </div>
+
+    <div class="toolbar-group" id="canvas-tools">
+      <button class="tool-btn active" data-tool="select" title="Select / Drag (V)">↖ Select</button>
+      <button class="tool-btn" data-tool="wire" title="Connect Pins (W)">〰 Wire</button>
+      <button class="tool-btn mark-tool" data-tool="mark_point" title="Mark a Point (M)">📍 Mark Point</button>
+      <button class="tool-btn mark-tool" data-tool="mark_box" title="Mark Area Box (B)">⬚ Mark Area</button>
+      <button class="tool-btn mark-tool" data-tool="mark_lasso" title="Freehand Mask / Lasso (L)">✏️ Lasso Mask</button>
+      <button class="tool-btn" data-tool="pan" title="Pan Canvas (H)">✋ Pan</button>
+    </div>
+
+    <div class="toolbar-group">
+      <select id="theme-select" class="compact" title="Diagram Style Theme">
+        <option value="blueprint">Blueprint Dark</option>
+        <option value="light">Light Studio</option>
+        <option value="ieee">IEEE Paper (B&W)</option>
+      </select>
+      <button class="action-btn" id="btn-undo" title="Undo">↩</button>
+      <button class="action-btn" id="btn-fit" title="Fit / Reset Zoom">⛶ Fit</button>
+      <label class="action-btn" title="Upload an image or schematic photo to mark & edit">
+        📁 Upload
+        <input type="file" id="file-upload" accept="image/*,.json" hidden />
+      </label>
+      <button class="action-btn" id="btn-save-project" title="Save to local workspace">💾 Save</button>
+      <button class="action-btn" id="btn-projects" title="Open saved projects">📂 Projects</button>
+      <button class="action-btn" id="btn-settings" title="Configure Gemini, OpenAI, Ollama">⚙ AI Keys</button>
+      <div class="dropdown">
+        <button class="action-btn primary" id="btn-export-menu">⬇ Export ▾</button>
+        <div class="dropdown-menu" id="export-menu">
+          <button data-export="svg">Vector SVG (.svg)</button>
+          <button data-export="png">High-Res PNG (300 DPI)</button>
+          <button data-export="pdf">IEEE Vector PDF (.pdf)</button>
+          <button data-export="kicad_sch">KiCad 10 (.kicad_sch)</button>
+          <button data-export="mermaid">Mermaid Flowchart (.mmd)</button>
+          <button data-export="bom_csv">Bill of Materials (.csv)</button>
+          <button data-export="json">SchemCraft Project (.json)</button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main class="workspace">
+    <!-- LEFT PALETTE -->
+    <aside class="sidebar-left">
+      <div class="panel-scroll">
+        <div class="section-title" id="palette-heading">Circuit Components</div>
+        <div class="palette-grid" id="stencil-palette"></div>
+
+        <div class="section-title">1-Click Engineering Presets</div>
+        <div id="preset-list"></div>
+      </div>
+    </aside>
+
+    <!-- CENTER CANVAS -->
+    <section class="canvas-stage" id="canvas-stage">
+      <div class="canvas-hud">
+        <div class="hud-pill" id="diagram-title-pill">
+          <strong id="hud-title">Untitled Schematic</strong>
+          <span id="hud-stats" style="color: var(--text-muted)">0 nodes • 0 wires</span>
+        </div>
+        <div class="hud-pill" id="marker-hud-pill" style="display:none">
+          <span id="marker-hud-text"></span>
+          <button class="chip" id="btn-clear-markers">Clear</button>
+        </div>
+      </div>
+
+      <svg id="vector-canvas" viewBox="0 0 1200 760" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <pattern id="grid-pattern" width="20" height="20" patternUnits="userSpaceOnUse">
+            <path d="M 20 0 L 0 0 0 20" fill="none" stroke="var(--canvas-grid)" stroke-width="1" />
+          </pattern>
+          <marker id="arrow-head" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+            <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="var(--wire-color)" />
+          </marker>
+        </defs>
+        <g id="viewport-group">
+          <rect x="-2000" y="-2000" width="6000" height="6000" fill="url(#grid-pattern)" />
+          <g id="wires-layer"></g>
+          <g id="nodes-layer"></g>
+          <g id="markers-layer"></g>
+          <g id="temp-layer"></g>
+        </g>
+      </svg>
+
+      <div id="raster-stage">
+        <div class="raster-wrap">
+          <img id="raster-img" alt="Generated or Uploaded Canvas Image" />
+          <canvas id="raster-overlay"></canvas>
+        </div>
+      </div>
+    </section>
+
+    <!-- RIGHT AI & INSPECTOR DOCK -->
+    <aside class="sidebar-right">
+      <div class="tabs">
+        <button class="active" data-tab="ai">✨ AI Studio</button>
+        <button data-tab="inspect">🔧 Props & BOM</button>
+        <button data-tab="erc">🛡 ERC & History</button>
+      </div>
+
+      <!-- TAB 1: AI STUDIO -->
+      <div class="tab-pane active" id="tab-ai">
+        <div style="padding: 8px 10px; border-bottom: 1px solid var(--border); display:flex; gap:6px; align-items:center; justify-content:space-between;">
+          <select id="provider-select" class="compact" style="flex:1">
+            <option value="auto">AI: Auto (Key → Ollama → Offline)</option>
+            <option value="offline">Offline EEE Engine (Instant)</option>
+            <option value="gemini">Google Gemini API</option>
+            <option value="openai">OpenAI / Compatible</option>
+            <option value="ollama">Local Ollama</option>
+          </select>
+          <label style="display:flex; align-items:center; gap:4px; font-size:11.5px; color:var(--text-muted); cursor:pointer;">
+            <input type="checkbox" id="chk-clarify" checked /> Ask Qs first
+          </label>
+        </div>
+
+        <div class="chat-feed" id="chat-feed">
+          <div class="msg assistant">
+            <strong>Welcome to SchemCraft Studio!</strong><br />
+            Describe any <b>circuit diagram</b>, <b>control/system block diagram</b>, or <b>technical image</b>.<br />
+            • I'll ask quick clarifying questions if specs are missing.<br />
+            • Use <b>📍 Mark Point</b>, <b>⬚ Mark Area</b>, or <b>✏️ Lasso Mask</b> on the canvas to target a specific component or region and tell me what to change!
+          </div>
+        </div>
+
+        <div class="prompt-composer">
+          <div class="marker-context-bar" id="marker-context-bar">
+            <span id="marker-context-label">Marked area ready</span>
+            <button class="chip" id="btn-clear-markers-2">✕</button>
+          </div>
+          <textarea id="prompt-input" placeholder="e.g., Design a synchronous buck converter 24V to 5V 3A with PWM driver... (or mark an area & say: 'Change Q1 to SiC MOSFET and add 10Ω gate resistor')"></textarea>
+          <div class="composer-footer">
+            <span style="font-size:11px; color:var(--text-muted)" id="mode-hint">Mode: Circuit Schematic</span>
+            <div style="display:flex; gap:5px;">
+              <button class="action-btn" id="btn-edit-marked" style="display:none; border-color: var(--amber); color:#fde68a;">🎯 Edit Marked</button>
+              <button class="action-btn primary" id="btn-send-prompt">Generate ↵</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 2: INSPECTOR & BOM -->
+      <div class="tab-pane" id="tab-inspect">
+        <div class="panel-scroll">
+          <div class="section-title">Selected Component / Block</div>
+          <div id="node-inspector" class="inspector-form">
+            <div style="color:var(--text-muted); font-size:12px;">Click any node or wire on the canvas to inspect or edit it. Double-click a node for quick rename.</div>
+          </div>
+
+          <div class="section-title" style="margin-top:16px;">Bill of Materials (BOM)</div>
+          <div id="bom-container"></div>
+
+          <div class="section-title" style="margin-top:16px;">Connected Nets</div>
+          <div id="nets-container"></div>
+        </div>
+      </div>
+
+      <!-- TAB 3: ERC & HISTORY -->
+      <div class="tab-pane" id="tab-erc">
+        <div class="panel-scroll">
+          <div style="display:flex; justify-content:space-between; align-items:center;">
+            <div class="section-title" style="margin:0;">Electrical Rules & Sanity Check</div>
+            <button class="action-btn" id="btn-run-erc">▶ Run Check</button>
+          </div>
+          <div id="erc-results" style="margin-top:8px;"></div>
+
+          <div class="section-title" style="margin-top:16px;">Version History Snapshots</div>
+          <div id="history-list"></div>
+        </div>
+      </div>
+    </aside>
+  </main>
+
+  <!-- SETTINGS MODAL -->
+  <div class="modal-backdrop" id="settings-modal">
+    <div class="modal">
+      <div class="modal-header">
+        <span>⚙ AI Providers & Local Ollama Settings</span>
+        <button class="action-btn" id="btn-close-settings">✕</button>
+      </div>
+      <div class="field-row">
+        <label>Default Backend</label>
+        <select id="set-default-provider">
+          <option value="auto">Auto (Gemini → OpenAI → Ollama → Offline)</option>
+          <option value="offline">Offline EEE Engine</option>
+          <option value="gemini">Google Gemini</option>
+          <option value="openai">OpenAI / Compatible</option>
+          <option value="ollama">Local Ollama</option>
+        </select>
+      </div>
+      <div class="field-row">
+        <label>Gemini API Key <span id="gemini-key-status" style="color:var(--green)"></span></label>
+        <input type="password" id="set-gemini-key" placeholder="AIza... (leave blank to keep existing)" />
+      </div>
+      <div class="field-row">
+        <label>Gemini Text & Image Models</label>
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:6px;">
+          <input type="text" id="set-gemini-text" value="gemini-2.5-flash" />
+          <input type="text" id="set-gemini-image" value="gemini-2.5-flash-image" />
+        </div>
+      </div>
+      <div class="field-row">
+        <label>OpenAI / Compatible API Key <span id="openai-key-status" style="color:var(--green)"></span></label>
+        <input type="password" id="set-openai-key" placeholder="sk-... (leave blank to keep existing)" />
+      </div>
+      <div class="field-row">
+        <label>OpenAI Base URL & Text/Image Models</label>
+        <input type="text" id="set-openai-base" value="https://api.openai.com/v1" />
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:6px; margin-top:4px;">
+          <input type="text" id="set-openai-text" value="gpt-4o-mini" />
+          <input type="text" id="set-openai-image" value="gpt-image-1" />
+        </div>
+      </div>
+      <div class="field-row">
+        <label>Local Ollama URL & Model <span id="ollama-status" style="color:var(--text-muted)"></span></label>
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:6px;">
+          <input type="text" id="set-ollama-url" value="http://localhost:11434" />
+          <input type="text" id="set-ollama-model" value="qwen2.5:7b" />
+        </div>
+      </div>
+      <div style="display:flex; justify-content:flex-end; gap:8px; margin-top:6px;">
+        <button class="action-btn" id="btn-cancel-settings">Cancel</button>
+        <button class="action-btn primary" id="btn-save-settings">Save Settings</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- PROJECTS MODAL -->
+  <div class="modal-backdrop" id="projects-modal">
+    <div class="modal">
+      <div class="modal-header">
+        <span>📂 Saved Workspace Projects</span>
+        <button class="action-btn" id="btn-close-projects">✕</button>
+      </div>
+      <div id="projects-list"></div>
+    </div>
+  </div>
+
+  <script src="/static/js/symbols.js"></script>
+  <script src="/static/js/canvas.js"></script>
+  <script src="/static/js/app.js"></script>
+</body>
+</html>
