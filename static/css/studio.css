@@ -608,6 +608,9 @@ table.bom-table th { color: var(--text-muted); font-weight: 600; }
 .node-group { cursor: move; }
 .node-group.selected .selection-ring { stroke: var(--amber); stroke-width: 2; stroke-dasharray: 4 3; opacity: 1; }
 .selection-ring { fill: none; opacity: 0; pointer-events: none; }
+.rotate-handle { cursor: pointer; }
+.rotate-handle circle { fill: var(--amber); stroke: #090e1a; stroke-width: 1.5; }
+.rotate-handle text { fill: #090e1a; font-size: 12px; font-weight: 700; pointer-events: none; }
 .sym-stroke { stroke: var(--stroke-fg); fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .sym-fill { fill: var(--node-fill); stroke: var(--stroke-fg); stroke-width: 2; }
 .sym-accent { fill: var(--node-fill); stroke: var(--stroke-accent); stroke-width: 2; }

@@ -144,6 +144,21 @@ window.SchemCanvas = (() => {
         ring.setAttribute("rx", 8);
         g.appendChild(ring);
 
+        if (n.id === selectedNodeId) {
+          const rh = document.createElementNS(SVG_NS, "g");
+          rh.setAttribute("class", "rotate-handle");
+          rh.setAttribute("transform", `translate(${bw / 2 + 8}, ${-bh / 2 - 8})`);
+          rh.innerHTML = `<circle r="10"/><text x="0" y="4" text-anchor="middle">⟳</text><title>Rotate 90° (R)</title>`;
+          rh.addEventListener("mousedown", (ev) => {
+            ev.stopPropagation();
+            n.rotation = ((n.rotation || 0) + 90) % 360;
+            render();
+            opts.onSelectNode?.(n);
+            opts.onDocChanged?.();
+          });
+          g.appendChild(rh);
+        }
+
         const bodyG = document.createElementNS(SVG_NS, "g");
         bodyG.setAttribute("transform", `rotate(${n.rotation || 0})`);
         bodyG.innerHTML = SchemSymbols.renderSymbolBody(n, doc.standard || "IEEE");
@@ -562,6 +577,31 @@ window.SchemCanvas = (() => {
       fitView() {
         pan = { x: 0, y: 0, zoom: 1 };
         updateTransform();
+      },
+      getSelectedNode() {
+        if (!doc || !selectedNodeId) return null;
+        return doc.nodes.find((n) => n.id === selectedNodeId) || null;
+      },
+      rotateSelected(deg = 90) {
+        if (!doc || !selectedNodeId) return null;
+        const node = doc.nodes.find((n) => n.id === selectedNodeId);
+        if (!node) return null;
+        node.rotation = ((node.rotation || 0) + deg + 360) % 360;
+        render();
+        opts.onSelectNode?.(node);
+        opts.onDocChanged?.();
+        return node;
+      },
+      deleteSelected() {
+        if (!doc || !selectedNodeId) return false;
+        const id = selectedNodeId;
+        doc.nodes = doc.nodes.filter((x) => x.id !== id);
+        doc.wires = doc.wires.filter((w) => w.from_node !== id && w.to_node !== id);
+        selectedNodeId = null;
+        render();
+        opts.onSelectNode?.(null);
+        opts.onDocChanged?.();
+        return true;
       },
       addNode(stencil) {
         if (!doc) return;

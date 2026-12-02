@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>SchemCraft Studio — AI Circuit, Block Diagram & Image Studio</title>
-  <link rel="stylesheet" href="/static/css/studio.css" />
+  <link rel="stylesheet" href="/static/css/studio.css?v=3" />
 </head>
 <body class="theme-blueprint">
   <!-- CLEAN SINGLE-ROW TOPBAR -->
@@ -116,6 +116,7 @@
         <button class="tool-btn mark-tool" data-tool="mark_lasso" title="Lasso Mask (L)">✏️ Mask</button>
         <div class="dock-sep"></div>
         <button class="tool-btn" data-tool="pan" title="Pan Canvas (H)">✋ Pan</button>
+        <button class="tool-btn" id="btn-rotate" title="Rotate Selected 90° (R)">⟳ Rotate</button>
         <button class="tool-btn" id="btn-undo" title="Undo (Ctrl+Z)">↩ Undo</button>
         <button class="tool-btn" id="btn-fit" title="Reset View">⛶ Fit</button>
       </div>
@@ -264,8 +265,8 @@
     </div>
   </div>
 
-  <script src="/static/js/symbols.js"></script>
-  <script src="/static/js/canvas.js"></script>
-  <script src="/static/js/app.js"></script>
+  <script src="/static/js/symbols.js?v=3"></script>
+  <script src="/static/js/canvas.js?v=3"></script>
+  <script src="/static/js/app.js?v=3"></script>
 </body>
 </html>

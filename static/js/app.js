@@ -517,12 +517,53 @@
     document.getElementById("file-upload").click();
   });
 
+  async function rotateActiveSelection() {
+    if (currentMode === "image") {
+      if (!currentImageUrl) return;
+      const img = new Image();
+      img.onload = () => {
+        const c = document.createElement("canvas");
+        c.width = img.naturalHeight;
+        c.height = img.naturalWidth;
+        const ctx = c.getContext("2d");
+        ctx.translate(c.width / 2, c.height / 2);
+        ctx.rotate(Math.PI / 2);
+        ctx.drawImage(img, -img.naturalWidth / 2, -img.naturalHeight / 2);
+        setRasterImage(c.toDataURL("image/png"));
+        pushHistory("Rotate Image 90°");
+      };
+      img.src = currentImageUrl;
+      return;
+    }
+    const rotated = canvasCtrl.rotateSelected(90);
+    if (rotated) {
+      pushHistory(`Rotate ${rotated.label || rotated.id} (${rotated.rotation}°)`);
+    } else {
+      addChat("assistant", "💡 Click any component/block first, then click <b>⟳ Rotate</b> or press <b>R</b> to rotate 90°.");
+    }
+  }
+
+  document.getElementById("btn-rotate").addEventListener("click", rotateActiveSelection);
+
   // Keyboard shortcuts for fast workflow
   window.addEventListener("keydown", (e) => {
     const tag = (e.target && e.target.tagName) || "";
     if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
+    const k = e.key.toLowerCase();
+    if (k === "r") {
+      e.preventDefault();
+      rotateActiveSelection();
+      return;
+    }
+    if (e.key === "Delete" || e.key === "Backspace") {
+      if (canvasCtrl.deleteSelected()) {
+        e.preventDefault();
+        pushHistory("Delete node");
+      }
+      return;
+    }
     const keyMap = { v: "select", w: "wire", m: "mark_point", b: "mark_box", l: "mark_lasso", h: "pan" };
-    const t = keyMap[e.key.toLowerCase()];
+    const t = keyMap[k];
     if (t) {
       const btn = document.querySelector(`#canvas-tools .tool-btn[data-tool="${t}"]`);
       if (btn) btn.click();
